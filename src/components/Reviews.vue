@@ -37,6 +37,14 @@
                     </div>
                   </div>
                   <p class="text-gray-300 text-sm mt-2 flex-1 line-clamp-3">{{ review.comment }}</p>
+                  <button
+                    v-if="isLongReview(review)"
+                    type="button"
+                    @click="openReview(review)"
+                    class="text-[#2563EB] hover:text-blue-400 text-xs font-medium mt-1 transition-colors"
+                  >
+                    View more
+                  </button>
                 </div>
               </div>
               <div class="mt-3 flex items-center gap-2 flex-wrap">
@@ -72,6 +80,34 @@
       </div>
     </div>
   </section>
+
+  <!-- Full review popup -->
+  <Teleport to="body">
+    <div
+      v-if="selectedReview"
+      @click.self="closeReview"
+      class="fixed inset-0 bg-black/70 flex items-center justify-center z-[9999] p-4"
+    >
+      <div class="bg-[#0a0a0a] border border-gray-800 rounded-xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <button @click="closeReview" class="absolute top-3 right-3 text-gray-400 hover:text-white">
+          <i class="fas fa-times"></i>
+        </button>
+
+        <div class="flex items-center gap-2 pr-6">
+          <span class="font-semibold text-white">{{ selectedReview.name }}</span>
+          <div class="text-yellow-400 text-sm">
+            {{ '★'.repeat(selectedReview.rating) + '☆'.repeat(5 - selectedReview.rating) }}
+          </div>
+        </div>
+        <p class="text-gray-300 text-sm mt-3 whitespace-pre-line wrap-break-word">{{ selectedReview.comment }}</p>
+        <div class="mt-4 flex items-center gap-2 flex-wrap">
+          <span v-if="selectedReview.project" class="text-gray-400 text-xs bg-gray-800 px-2 py-0.5 rounded-full">{{ selectedReview.project }}</span>
+          <span v-if="selectedReview.location" class="text-gray-500 text-xs">{{ selectedReview.location }}</span>
+          <span class="text-gray-600 text-xs ml-auto">{{ new Date(selectedReview.createdAt).toLocaleDateString() }}</span>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 
   <!-- Popup – Teleported to body -->
   <Teleport to="body">
@@ -169,6 +205,29 @@ const displayedReviews = computed(() => {
   const copies = Math.max(minCopies, 3);
   return Array.from({ length: copies }, () => reviews.value).flat();
 });
+
+// ── Full review popup ──
+const REVIEW_PREVIEW_LENGTH = 110; // roughly 3 lines at card width
+const selectedReview = ref<Review | null>(null);
+
+const isLongReview = (review: Review) =>
+  review.comment.length > REVIEW_PREVIEW_LENGTH || review.comment.split('\n').length > 3;
+
+const openReview = (review: Review) => {
+  selectedReview.value = review;
+  try {
+    trackEvent({
+      event: 'review_view_more',
+      category: 'reviews',
+      element: 'View More Button',
+      metadata: { reviewId: review._id }
+    });
+  } catch (_) { /* ignore */ }
+};
+
+const closeReview = () => {
+  selectedReview.value = null;
+};
 
 // ── Popup functions ──
 const openPopup = () => {
