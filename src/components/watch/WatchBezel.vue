@@ -6,19 +6,31 @@ import { VIEWBOX, C, R, polar, SECOND_WINDOW_DEG, MINUTE_WINDOW_DEG } from './wa
 defineProps<{ ids: WatchIds }>()
 
 /*
-  The light ring: rim + minute ticks, drawn in full, but hidden behind a mask.
+  The light ring: rim, hour / minute / second ticks and minute numbers, drawn in full, but hidden behind a mask.
   The mask holds two "light windows" — soft wedges centred on the second hand
   (±2 s) and the minute hand (±3 min). The parent rotates the wedges with the
   hands every frame, so the light travels all the way round the dial and
   everything outside the windows stays pure black.
 */
 
-// Minute ticks ("mini sticks"); the hour positions are a touch longer
-const ticks = Array.from({ length: 60 }, (_, i) => {
-  const angle = i * 6
-  const isHour = i % 5 === 0
-  return { a: polar(angle, R - 4), b: polar(angle, R - (isHour ? 15 : 10)), isHour }
+// Ticks in three sizes, 240 steps of 1.5°:
+//   hour   — large (every 20th step = every 5 minutes)
+//   minute — mid-size (every 4th step)
+//   second — very small (the 3 steps between minutes)
+type TickKind = 'hour' | 'minute' | 'second'
+const LENGTH = { hour: 15, minute: 9, second: 4.5 } as const
+const WIDTH = { hour: 1.9, minute: 1.1, second: 0.6 } as const
+const ticks = Array.from({ length: 240 }, (_, i) => {
+  const angle = i * 1.5
+  const kind: TickKind = i % 20 === 0 ? 'hour' : i % 4 === 0 ? 'minute' : 'second'
+  return { a: polar(angle, R - 4), b: polar(angle, R - 4 - LENGTH[kind]), kind }
 })
+
+// Minute numbers just inside the hour ticks
+const minuteNumbers = [0, 10, 20, 30, 40, 50].map((m) => ({
+  text: String(m).padStart(2, '0'),
+  ...polar(m * 6, R - 30),
+}))
 
 // Wedge drawn pointing at 12, spanning ±span degrees, reaching past the rim
 const WEDGE_R = R + 14
@@ -72,8 +84,23 @@ defineExpose({ secondWindow, minuteWindow })
       <line
         v-for="(t, i) in ticks" :key="i"
         :x1="t.a.x" :y1="t.a.y" :x2="t.b.x" :y2="t.b.y"
-        stroke="#eef1f5" :stroke-width="t.isHour ? 1.8 : 1.1" stroke-linecap="round"
+        stroke="#eef1f5" :stroke-width="WIDTH[t.kind]" stroke-linecap="round"
       />
+      <text
+        v-for="n in minuteNumbers" :key="n.text"
+        :x="n.x" :y="n.y" class="minute-number"
+        text-anchor="middle" dominant-baseline="central"
+        fill="#eef1f5"
+      >{{ n.text }}</text>
     </g>
   </g>
 </template>
+
+<style scoped>
+.minute-number {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+</style>

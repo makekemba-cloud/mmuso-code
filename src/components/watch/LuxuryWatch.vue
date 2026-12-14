@@ -10,8 +10,8 @@ import { VIEWBOX, C, REFERENCE_TIME, handAngles, parseTime, makeIds } from './wa
 /*
   A watch drawn in light. There is no visible dial: everything is pure black
   except what the hands light up —
-    · second hand → the ring and minute ticks, 2 seconds either side of it
-    · minute hand → the ring and minute ticks, 3 minutes either side of it
+    · second hand → the ring, ticks and minute numbers, 2 seconds either side
+    · minute hand → the ring, ticks and minute numbers, 3 minutes either side
     · hour hand   → only the hour numeral it points at
   The light windows travel with the hands, in real time, all the way round.
 */
