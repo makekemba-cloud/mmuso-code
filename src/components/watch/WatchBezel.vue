@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { WatchIds } from './watch.types'
-import { VIEWBOX, C, R, polar, SECOND_WINDOW_DEG, MINUTE_WINDOW_DEG } from './watch.utils'
+import { VIEWBOX, C, R, polar, SECOND_WINDOW_DEG, MINUTE_WINDOW_DEG, HOUR_WINDOW_DEG, HOUR_LIGHT } from './watch.utils'
 
 defineProps<{ ids: WatchIds }>()
 
 /*
   The light ring: rim, hour / minute / second ticks and minute numbers, drawn in full, but hidden behind a mask.
   The mask holds two "light windows" — soft wedges centred on the second hand
-  (±2 s) and the minute hand (±3 min). The parent rotates the wedges with the
+  (±2 s), the minute hand (±3 min) and, very faintly, the hour hand. The parent rotates the wedges with the
   hands every frame, so the light travels all the way round the dial and
   everything outside the windows stays pure black.
 */
@@ -47,11 +47,13 @@ const fadeX = (span: number) => ({ x1: polar(-span, R - 16).x, x2: polar(span, R
 
 const second = { path: wedge(SECOND_WINDOW_DEG), ...fadeX(SECOND_WINDOW_DEG) }
 const minute = { path: wedge(MINUTE_WINDOW_DEG), ...fadeX(MINUTE_WINDOW_DEG) }
+const hour = { path: wedge(HOUR_WINDOW_DEG), ...fadeX(HOUR_WINDOW_DEG) }
 
 const secondWindow = ref<SVGGElement | null>(null)
 const minuteWindow = ref<SVGGElement | null>(null)
+const hourWindow = ref<SVGGElement | null>(null)
 
-defineExpose({ secondWindow, minuteWindow })
+defineExpose({ secondWindow, minuteWindow, hourWindow })
 </script>
 
 <template>
@@ -68,7 +70,17 @@ defineExpose({ secondWindow, minuteWindow })
         <stop offset="1" stop-color="#fff" stop-opacity="0" />
       </linearGradient>
 
+      <linearGradient :id="ids.hourFade" gradientUnits="userSpaceOnUse" :x1="hour.x1" y1="0" :x2="hour.x2" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0" />
+        <stop offset="0.5" stop-color="#fff" :stop-opacity="HOUR_LIGHT" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+
       <mask :id="ids.ringMask" maskUnits="userSpaceOnUse" x="0" y="0" :width="VIEWBOX" :height="VIEWBOX">
+        <!-- Hour hand: almost invisible glimmer -->
+        <g ref="hourWindow">
+          <path :d="hour.path" :fill="`url(#${ids.hourFade})`" />
+        </g>
         <g ref="minuteWindow">
           <path :d="minute.path" :fill="`url(#${ids.minuteFade})`" />
         </g>

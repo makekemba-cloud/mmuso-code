@@ -12,7 +12,7 @@ import { VIEWBOX, C, REFERENCE_TIME, handAngles, parseTime, makeIds } from './wa
   except what the hands light up —
     · second hand → the ring, ticks and minute numbers, 2 seconds either side
     · minute hand → the ring, ticks and minute numbers, 3 minutes either side
-    · hour hand   → only the hour numeral it points at
+    · hour hand   → its hour numeral, plus a 5% glimmer on the ring
   The light windows travel with the hands, in real time, all the way round.
 */
 
@@ -45,7 +45,10 @@ const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Setter = (v: number) => void
-let setters: { hour: Setter; minute: Setter; second: Setter; minuteWindow: Setter; secondWindow: Setter } | null = null
+let setters: {
+  hour: Setter; minute: Setter; second: Setter
+  hourWindow: Setter; minuteWindow: Setter; secondWindow: Setter
+} | null = null
 let introTween: gsap.core.Tween | null = null
 
 const update = () => {
@@ -54,6 +57,7 @@ const update = () => {
   setters.hour(a.hour)
   setters.minute(a.minute)
   setters.second(a.second)
+  setters.hourWindow(a.hour)
   setters.minuteWindow(a.minute)
   setters.secondWindow(a.second)
   if (Math.abs(a.hour - litHour.value) >= 1) litHour.value = a.hour
@@ -62,9 +66,9 @@ const update = () => {
 onMounted(() => {
   const h = hands.value
   const r = ring.value
-  if (!h?.hour || !h.minute || !h.second || !r?.minuteWindow || !r.secondWindow) return
+  if (!h?.hour || !h.minute || !h.second || !r?.hourWindow || !r.minuteWindow || !r.secondWindow) return
 
-  const targets = [h.hour, h.minute, h.second, r.minuteWindow, r.secondWindow]
+  const targets = [h.hour, h.minute, h.second, r.hourWindow, r.minuteWindow, r.secondWindow]
   // Every hand and light window turns around the same pivot (viewBox coordinates)
   gsap.set(targets, { svgOrigin: `${C} ${C}` })
   const rot = (el: SVGGElement) => gsap.quickSetter(el, 'rotation', 'deg') as Setter
@@ -72,6 +76,7 @@ onMounted(() => {
     hour: rot(h.hour),
     minute: rot(h.minute),
     second: rot(h.second),
+    hourWindow: rot(r.hourWindow),
     minuteWindow: rot(r.minuteWindow),
     secondWindow: rot(r.secondWindow),
   }

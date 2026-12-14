@@ -53,6 +53,7 @@ export const makeIds = (prefix: string): WatchIds => ({
   ringMask: `${prefix}-ring-mask`,
   secondFade: `${prefix}-second-fade`,
   minuteFade: `${prefix}-minute-fade`,
+  hourFade: `${prefix}-hour-fade`,
 })
 
 // ── Light windows: how much of the ring each hand lights ──
@@ -60,3 +61,7 @@ export const makeIds = (prefix: string): WatchIds => ({
 export const SECOND_WINDOW_DEG = 2 * 6
 /** Minute hand: 3 minutes either side (1 min = 6°). */
 export const MINUTE_WINDOW_DEG = 3 * 6
+/** Hour hand: same width as the minute window, but only a faint glimmer. */
+export const HOUR_WINDOW_DEG = 3 * 6
+/** Brightness of the hour hand's light on the ring (0–1). */
+export const HOUR_LIGHT = 0.05

@@ -29,4 +29,5 @@ export interface WatchIds {
   ringMask: string
   secondFade: string
   minuteFade: string
+  hourFade: string
 }
